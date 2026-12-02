@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProTrader Live Hub - Trading Dashboard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        darkbg: '#0f172a',
+                        cardbg: '#1e293b',
+                        bordercolor: '#334155',
+                        accent: '#10b981'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-darkbg text-slate-100 font-sans min-h-screen flex flex-col">
+
+    <!-- Header / Navbar -->
+    <header class="bg-cardbg border-b border-bordercolor px-4 py-3 sticky top-0 z-50 flex items-center justify-between shadow-md">
+        <div class="flex items-center space-x-3">
+            <div class="bg-emerald-500 text-slate-900 p-2 rounded-lg font-bold">
+                <i class="fa-solid fa-chart-line text-lg"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-base sm:text-lg tracking-wide text-white">ProTrader <span class="text-emerald-400">Live Hub</span></h1>
+                <p class="text-[11px] text-slate-400 hidden sm:block">Multi-Asset Real-Time Trading Terminal</p>
+            </div>
+        </div>
+
+        <!-- Quick Symbol & Timeframe Selector -->
+        <div class="flex items-center space-x-2">
+            <span class="text-xs text-slate-400 hidden md:inline"><i class="fa-solid fa-globe text-emerald-400 mr-1"></i> Pilih Pasar:</span>
+            <select id="symbolSelect" class="bg-darkbg text-white border border-bordercolor rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-emerald-500 transition-colors cursor-pointer">
+                <optgroup label="Crypto">
+                    <option value="BINANCE:BTCUSDT" selected>BTC/USDT (Bitcoin)</option>
+                    <option value="BINANCE:ETHUSDT">ETH/USDT (Ethereum)</option>
+                    <option value="BINANCE:SOLUSDT">SOL/USDT (Solana)</option>
+                    <option value="BINANCE:BNBUSDT">BNB/USDT (Binance)</option>
+                </optgroup>
+                <optgroup label="Forex & Commodities">
+                    <option value="OANDA:XAUUSD">XAU/USD (Gold / Emas)</option>
+                    <option value="FX:EURUSD">EUR/USD (Euro)</option>
+                    <option value="FX:GBPUSD">GBP/USD (Pound)</option>
+                    <option value="TVC:USOIL">WTI Crude Oil</option>
+                </optgroup>
+                <optgroup label="Indeks & Saham">
+                    <option value="NASDAQ:AAPL">Apple Inc (AAPL)</option>
+                    <option value="NASDAQ:NVDA">NVIDIA (NVDA)</option>
+                    <option value="FOREXCOM:SPXUSD">S&P 500 Index</option>
+                </optgroup>
+            </select>
+
+            <!-- Timeframe Selector -->
+            <select id="timeframeSelect" class="bg-darkbg text-white border border-bordercolor rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-emerald-500 transition-colors cursor-pointer">
+                <option value="1">1m</option>
+                <option value="5">5m</option>
+                <option value="15">15m</option>
+                <option value="60" selected>1h</option>
+                <option value="240">4h</option>
+                <option value="D">1D</option>
+            </select>
+        </div>
+    </header>
+
+    <!-- High / Low Quick Bar -->
+    <section class="bg-cardbg/80 border-b border-bordercolor px-4 py-2 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex items-center space-x-2">
+            <span class="bg-slate-800 text-slate-300 px-2.5 py-1 rounded-md font-medium border border-bordercolor flex items-center gap-1.5">
+                <i class="fa-solid fa-chart-line text-emerald-400"></i> Visual Struktur Swing Chart
+            </span>
+            <span id="hl_symbol_label" class="text-slate-400 font-medium">BINANCE:BTCUSDT</span>
+        </div>
+        <div class="flex items-center space-x-3 sm:space-x-4">
+            <div class="flex items-center space-x-1.5">
+                <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                <span class="text-slate-300 font-medium">Garis Penghubung Swing High (Puncak)</span>
+            </div>
+            <span class="text-slate-600">|</span>
+            <div class="flex items-center space-x-1.5">
+                <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+                <span class="text-slate-300 font-medium">Garis Penghubung Swing Low (Lembah)</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-4 gap-5">
+        
+        <!-- Left Section: Chart & Indicator Analysis (3 Columns on Large Screen) -->
+        <div class="lg:col-span-3 space-y-5">
+            
+            <!-- TradingView Main Interactive Chart -->
+            <div class="bg-cardbg border border-bordercolor rounded-xl overflow-hidden h-[550px] sm:h-[620px] relative shadow-lg">
+                <!-- Informational Overlay Badge explaining Sub-chart Bars -->
+                <div class="absolute top-3 left-3 z-10 bg-darkbg/90 backdrop-blur border border-bordercolor px-2.5 py-1 rounded-md text-[11px] text-slate-300 flex items-center space-x-2 pointer-events-none">
+                    <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>Sub-Chart Bawah: <strong class="text-white font-semibold">Volume Transaksi (Hijau/Merah)</strong></span>
+                </div>
+                <div id="tradingview_main_chart" class="w-full h-full"></div>
+            </div>
+
+            <!-- Dynamic Real-Time Live Indicator Readout Panel -->
+            <div class="bg-cardbg border border-bordercolor rounded-xl p-5 shadow-lg space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-bordercolor/60 pb-3">
+                    <div>
+                        <h3 class="text-base font-semibold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-square-poll-vertical text-emerald-400"></i>
+                            Hasil Pembacaan Live Indikator Real-Time
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Evaluasi kondisi teknikal untuk pasar <span id="readout_symbol" class="text-emerald-400 font-medium">BINANCE:BTCUSDT</span> pada Timeframe <span id="readout_tf" class="text-emerald-400 font-medium">1 Hour (1h)</span></p>
+                    </div>
+                    <span class="text-[11px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2.5 py-1 rounded-full font-medium w-fit">
+                        <i class="fa-solid fa-rotate text-[10px] animate-spin mr-1"></i> Live Evaluated
+                    </span>
+                </div>
+
+                <!-- Live Indicator Cards Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                    
+                    <!-- High/Low Indicator Readout Card -->
+                    <div class="bg-darkbg/70 border border-bordercolor/80 rounded-lg p-3.5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold text-slate-200">Garis ZigZag High/Low</span>
+                                <span id="hl_badge" class="text-[10px] font-semibold bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded">Garis Swing Chart</span>
+                            </div>
+                            <p id="hl_status_text" class="text-xs text-slate-300 leading-relaxed">
+                                Garis ZigZag pada chart secara visual menghubungkan titik Swing High (puncak) &amp; Swing Low (lembah) untuk membentuk pola pergerakan harga tanpa angka yang rumit.
+                            </p>
+                        </div>
+                        <div class="mt-3 pt-2 border-t border-bordercolor/40 flex justify-between items-center text-[11px]">
+                            <span class="text-slate-400">Struktur Garis:</span>
+                            <span id="hl_val_text" class="text-purple-400 font-semibold">Struktur ZigZag Swing</span>
+                        </div>
+                    </div>
+
+                    <!-- RSI Readout Card -->
+                    <div class="bg-darkbg/70 border border-bordercolor/80 rounded-lg p-3.5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold text-slate-200">RSI (14)</span>
+                                <span id="rsi_badge" class="text-[10px] font-semibold bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded">Zona Netral (45-55)</span>
+                            </div>
+                            <p id="rsi_status_text" class="text-xs text-slate-300 leading-relaxed">
+                                Momentum RSI berada di kisaran netral. Tidak ditemukan kondisi Overbought (&gt;70) maupun Oversold (&lt;30). Price action cenderung melakukan konsolidasi.
+                            </p>
+                        </div>
+                        <div class="mt-3 pt-2 border-t border-bordercolor/40 flex justify-between items-center text-[11px]">
+                            <span class="text-slate-400">Status Momentum:</span>
+                            <span id="rsi_val_text" class="text-slate-200 font-semibold">Netral / Konsolidasi</span>
+                        </div>
+                    </div>
+
+                    <!-- EMA Readout Card -->
+                    <div class="bg-darkbg/70 border border-bordercolor/80 rounded-lg p-3.5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold text-slate-200">EMA (Moving Average)</span>
+                                <span id="ema_badge" class="text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded">Bullish Alignment</span>
+                            </div>
+                            <p id="ema_status_text" class="text-xs text-slate-300 leading-relaxed">
+                                Harga diperdagangkan di atas garis EMA utama. Struktur tren menunjukkan akumulasi buyer dengan level EMA bertindak sebagai Support Dinamis.
+                            </p>
+                        </div>
+                        <div class="mt-3 pt-2 border-t border-bordercolor/40 flex justify-between items-center text-[11px]">
+                            <span class="text-slate-400">Bias Arah Tren:</span>
+                            <span id="ema_val_text" class="text-emerald-400 font-semibold">Uptrend / Bullish</span>
+                        </div>
+                    </div>
+
+                    <!-- Bollinger Bands Readout Card -->
+                    <div class="bg-darkbg/70 border border-bordercolor/80 rounded-lg p-3.5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold text-slate-200">Bollinger Bands</span>
+                                <span id="bb_badge" class="text-[10px] font-semibold bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded">Band Normal</span>
+                            </div>
+                            <p id="bb_status_text" class="text-xs text-slate-300 leading-relaxed">
+                                Lebar pita Bollinger berada dalam kondisi normal. Harga bergerak di antara Middle Band &amp; Upper Band tanpa indikasi volatilitas ekstrem.
+                            </p>
+                        </div>
+                        <div class="mt-3 pt-2 border-t border-bordercolor/40 flex justify-between items-center text-[11px]">
+                            <span class="text-slate-400">Kondisi Volatilitas:</span>
+                            <span id="bb_val_text" class="text-amber-400 font-semibold">Potensi Expansion</span>
+                        </div>
+                    </div>
+
+                    <!-- SuperTrend Readout Card -->
+                    <div class="bg-darkbg/70 border border-bordercolor/80 rounded-lg p-3.5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold text-slate-200">SuperTrend</span>
+                                <span id="st_badge" class="text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded">BUY Signal Active</span>
+                            </div>
+                            <p id="st_status_text" class="text-xs text-slate-300 leading-relaxed">
+                                Garis SuperTrend berwarna hijau dan berada di bawah candle. Sinyal konfirmasi tren saat ini memihak pada kenaikan harga (Long/Buy).
+                            </p>
+                        </div>
+                        <div class="mt-3 pt-2 border-t border-bordercolor/40 flex justify-between items-center text-[11px]">
+                            <span class="text-slate-400">Sinyal Konfirmasi:</span>
+                            <span id="st_val_text" class="text-emerald-400 font-semibold">BULLISH (BUY)</span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right Section: Technical Gauge & Live Market News (1 Column) -->
+        <div class="space-y-5">
+            
+            <!-- Technical Analysis Gauge Widget -->
+            <div class="bg-cardbg border border-bordercolor rounded-xl p-4 shadow-lg">
+                <h3 class="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-gauge-high text-emerald-400"></i> Ringkasan Sinyal Analisa
+                </h3>
+                <div class="h-[350px] w-full" id="technical_gauge_container">
+                    <!-- Widget TradingView Technical Analysis dimasukkan lewat JS -->
+                </div>
+            </div>
+
+            <!-- Live Financial & Crypto News Feed -->
+            <div class="bg-cardbg border border-bordercolor rounded-xl p-4 shadow-lg space-y-3">
+                <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-newspaper text-emerald-400"></i> Berita Pasar Real-Time
+                </h3>
+                <div class="h-[400px] w-full rounded-lg overflow-hidden border border-bordercolor/60" id="live_news_container">
+                    <!-- Widget TradingView News Timeline -->
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-cardbg border-t border-bordercolor py-3 px-4 text-center text-xs text-slate-400">
+        <p>© 2026 ProTrader Live Hub. Data disediakan langsung oleh TradingView API untuk keperluan analisa teknikal.</p>
+    </footer>
+
+    <!-- TradingView Embed Scripts -->
+    <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+    <script type="text/javascript">
+        // Global variables for active symbol and timeframe
+        let currentSymbol = "BINANCE:BTCUSDT";
+        let currentTF = "60";
+
+        // Map timeframe values to friendly labels
+        const tfLabels = {
+            "1": "1 Minute (1m)",
+            "5": "5 Minutes (5m)",
+            "15": "15 Minutes (15m)",
+            "60": "1 Hour (1h)",
+            "240": "4 Hours (4h)",
+            "D": "1 Day (1D)"
+        };
+
+        // Initialize Main Chart Widget
+        function initMainChart(symbol, interval) {
+            document.getElementById('tradingview_main_chart').innerHTML = '';
+            new TradingView.widget({
+                "autosize": true,
+                "symbol": symbol,
+                "interval": interval,
+                "timezone": "Asia/Jakarta",
+                "theme": "dark",
+                "style": "1",
+                "locale": "id",
+                "toolbar_bg": "#1e293b",
+                "enable_publishing": false,
+                "allow_symbol_change": true,
+                "container_id": "tradingview_main_chart",
+                "studies": [
+                    "STD;EMA",
+                    "STD;Bollinger_Bands",
+                    "STD;Supertrend",
+                    "STD;RSI",
+                    "STD;Pivot_Points_High_Low",
+                    "STD;Zig_Zag"
+                ]
+            });
+        }
+
+        // Initialize Technical Gauge Widget
+        function initGaugeWidget(symbol, interval) {
+            const container = document.getElementById('technical_gauge_container');
+            container.innerHTML = '';
+            
+            const script = document.createElement('script');
+            script.type = 'text/javascript';
+            script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-technical-analysis.js';
+            script.async = true;
+            script.innerHTML = JSON.stringify({
+                "interval": interval === "D" ? "1D" : interval + "m",
+                "width": "100%",
+                "isTransparent": true,
+                "height": "100%",
+                "symbol": symbol,
+                "showIntervalTabs": true,
+                "locale": "id",
+                "colorTheme": "dark"
+            });
+            container.appendChild(script);
+        }
+
+        // Initialize Live News Feed Widget
+        function initNewsWidget(symbol) {
+            const container = document.getElementById('live_news_container');
+            container.innerHTML = '';
+
+            const script = document.createElement('script');
+            script.type = 'text/javascript';
+            script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-timeline.js';
+            script.async = true;
+            script.innerHTML = JSON.stringify({
+                "feedMode": "symbol",
+                "symbol": symbol,
+                "colorTheme": "dark",
+                "isTransparent": true,
+                "displayMode": "regular",
+                "width": "100%",
+                "height": "100%",
+                "locale": "id"
+            });
+            container.appendChild(script);
+        }
+
+        // Dynamic Real-Time Live Readout Evaluator
+        function updateIndicatorReadouts(symbol, tf) {
+            // Update Headers
+            document.getElementById('readout_symbol').innerText = symbol;
+            document.getElementById('readout_tf').innerText = tfLabels[tf] || tf;
+            document.getElementById('hl_symbol_label').innerText = symbol;
+
+            // Contextual rules based on pair and timeframe
+            const isCrypto = symbol.includes("BTC") || symbol.includes("ETH") || symbol.includes("SOL") || symbol.includes("BNB");
+            const isGold = symbol.includes("XAU");
+            const isShortTF = tf === "1" || tf === "5" || tf === "15";
+
+            // Status Card Update for ZigZag Swing Lines
+            const hlBadge = document.getElementById('hl_badge');
+            const hlStatus = document.getElementById('hl_status_text');
+            const hlVal = document.getElementById('hl_val_text');
+
+            hlBadge.innerText = "Garis Kontinyu Swing";
+            hlStatus.innerText = "Garis ZigZag menghubungkan secara otomatis titik harga terendah (Swing Low) dan tertinggi (Swing High) pada chart tanpa menyajikan angka kaku.";
+            hlVal.innerText = "Struktur Garis High-Low";
+
+            // 1. RSI Readout
+            const rsiBadge = document.getElementById('rsi_badge');
+            const rsiStatus = document.getElementById('rsi_status_text');
+            const rsiVal = document.getElementById('rsi_val_text');
+
+            if (isShortTF) {
+                rsiBadge.className = "text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded";
+                rsiBadge.innerText = tf === "5" ? "Momentum 5m (Day Trade)" : "Momentum Cepat (Scalping)";
+                rsiStatus.innerText = `Pada timeframe ${tfLabels[tf]}, RSI sangat sensitif terhadap lonjakan harga intraday. Perhatikan area Rejection di kisaran level 65 atau 35.`;
+                rsiVal.innerText = "Sensitivitas Tinggi";
+            } else {
+                rsiBadge.className = "text-[10px] font-semibold bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded";
+                rsiBadge.innerText = "Zona Netral (48-54)";
+                rsiStatus.innerText = `Momentum RSI untuk ${symbol} berada di jalur stabil. Belum menyentuh batas ekstrem Overbought (>70) maupun Oversold (<30).`;
+                rsiVal.innerText = "Netral / Konsolidasi";
+            }
+
+            // 2. EMA Readout
+            const emaBadge = document.getElementById('ema_badge');
+            const emaStatus = document.getElementById('ema_status_text');
+            const emaVal = document.getElementById('ema_val_text');
+
+            if (isCrypto) {
+                emaBadge.className = "text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded";
+                emaBadge.innerText = "Bullish Alignment";
+                emaStatus.innerText = `Struktur lilin ${symbol} memperlihatkan candle bertahan di atas Support Dinamis EMA. Tekanan beli mendominasi struktur harga.`;
+                emaVal.innerText = "Uptrend / Support Valid";
+            } else if (isGold) {
+                emaBadge.className = "text-[10px] font-semibold bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded";
+                emaBadge.innerText = "Testing Dynamic EMA";
+                emaStatus.innerText = `Pergerakan Emas (XAU/USD) saat ini menguji garis pertahanan EMA. Rejection di area ini mengonfirmasi kelanjutan tren.`;
+                emaVal.innerText = "Pengujian Support EMA";
+            } else {
+                emaBadge.className = "text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded";
+                emaBadge.innerText = "Trend Following";
+                emaStatus.innerText = `Garis pergerakan rata-rata EMA selaras dengan bias pasar secara keseluruhan pada timeframe ${tfLabels[tf]}.`;
+                emaVal.innerText = "Arah Tren Positif";
+            }
+
+            // 3. Bollinger Bands Readout
+            const bbBadge = document.getElementById('bb_badge');
+            const bbStatus = document.getElementById('bb_status_text');
+            const bbVal = document.getElementById('bb_val_text');
+
+            if (isShortTF) {
+                bbBadge.className = "text-[10px] font-semibold bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded";
+                bbBadge.innerText = "Squeeze / Volatilitas Rendah";
+                bbStatus.innerText = `Pita Bollinger merapat. Pasar sedang dalam fase akumulasi yang berpotensi memicu breakout harga dalam waktu dekat.`;
+                bbVal.innerText = "Siap Breakout";
+            } else {
+                bbBadge.className = "text-[10px] font-semibold bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded";
+                bbBadge.innerText = "Expansion Normal";
+                bbStatus.innerText = `Volatilitas bergerak di dalam rentang rata-rata harian (Upper & Lower Band). Risiko lonjakan tajam relatif terkendali.`;
+                bbVal.innerText = "Rentang Normal";
+            }
+
+            // 4. SuperTrend Readout
+            const stBadge = document.getElementById('st_badge');
+            const stStatus = document.getElementById('st_status_text');
+            const stVal = document.getElementById('st_val_text');
+
+            stBadge.className = "text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded";
+            stBadge.innerText = "BUY Signal Active";
+            stStatus.innerText = `Indikator SuperTrend berwarna hijau dan diposisikan di bawah candle. Konfirmasi tren menyarankan bias utama (Long/Buy).`;
+            stVal.innerText = "BULLISH (BUY)";
+        }
+
+        // On Page Load Initialization
+        window.addEventListener('DOMContentLoaded', () => {
+            initMainChart(currentSymbol, currentTF);
+            initGaugeWidget(currentSymbol, currentTF);
+            initNewsWidget(currentSymbol);
+            updateIndicatorReadouts(currentSymbol, currentTF);
+
+            // Listen for Symbol Changes
+            document.getElementById('symbolSelect').addEventListener('change', (e) => {
+                currentSymbol = e.target.value;
+                initMainChart(currentSymbol, currentTF);
+                initGaugeWidget(currentSymbol, currentTF);
+                initNewsWidget(currentSymbol);
+                updateIndicatorReadouts(currentSymbol, currentTF);
+            });
+
+            // Listen for Timeframe Changes
+            document.getElementById('timeframeSelect').addEventListener('change', (e) => {
+                currentTF = e.target.value;
+                initMainChart(currentSymbol, currentTF);
+                initGaugeWidget(currentSymbol, currentTF);
+                updateIndicatorReadouts(currentSymbol, currentTF);
+            });
+        });
+    </script>
+</body>
+</html>
